@@ -1,0 +1,241 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DualSimplexAvalonia.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="using:DualSimplexAvalonia.Models"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="800"
+        x:Class="DualSimplexAvalonia.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="Educational Dual Simplex Solver (Avalonia)">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="Border.cell">
+            <Setter Property="BorderBrush" Value="Silver"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="Width" Value="75"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        
+        <!-- Highlighting Rules -->
+        <Style Selector="Border.cell.pivotRow">
+            <Setter Property="Background" Value="#ffcdd2"/> <!-- Light Red/Pink -->
+        </Style>
+        <Style Selector="Border.cell.pivotCol">
+            <Setter Property="Background" Value="#c8e6c9"/> <!-- Light Green -->
+        </Style>
+        <Style Selector="Border.cell.pivotElement">
+            <Setter Property="Background" Value="#d32f2f"/> <!-- Deep Red for Pivot Element -->
+            <Setter Property="TextBlock.Foreground" Value="White"/>
+            <Setter Property="TextBlock.FontWeight" Value="Bold"/>
+        </Style>
+    </Window.Styles>
+
+    <ScrollViewer>
+        <Grid Margin="20" RowDefinitions="Auto, 10, Auto, 10, *">
+            
+            <!-- Configuration Section -->
+            <Border Grid.Row="0" BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="15">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="Змінних (n):" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    <NumericUpDown Value="{Binding NumVariables}" Minimum="1" Maximum="10" Width="100"/>
+                    
+                    <TextBlock Text="Обмежень (m):" VerticalAlignment="Center" FontWeight="SemiBold" Margin="20,0,0,0"/>
+                    <NumericUpDown Value="{Binding NumConstraints}" Minimum="1" Maximum="10" Width="100"/>
+                    
+                    <Button Content="Згенерувати сітку" Command="{Binding GenerateGridCommand}" Margin="20,0,0,0" Classes="accent"/>
+                    <Button Content="Готувати розрахунок" Command="{Binding CalculateCommand}" Margin="10,0,0,0" Background="#2e7d32" Foreground="White"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Input Data Section -->
+            <Border Grid.Row="2" BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="15" IsVisible="{Binding IsGridGenerated}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Введення коефіцієнтів:" FontWeight="Bold" FontSize="16"/>
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" FontWeight="Bold" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                    <Grid ColumnDefinitions="2*, 20, Auto">
+                        <StackPanel Grid.Column="0" Spacing="10">
+                            <TextBlock Text="Матриця обмежень (A):" FontWeight="SemiBold"/>
+                            <ItemsControl ItemsSource="{Binding MatrixA}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ItemsControl ItemsSource="{Binding Cells}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBox Text="{Binding Value}" Width="65" Margin="0,0,0,5"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            
+                            <TextBlock Text="Цільова функція (c), Maximize:" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                            <ItemsControl ItemsSource="{Binding VectorC}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ItemsControl ItemsSource="{Binding Cells}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBox Text="{Binding Value}" Width="65"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="10">
+                            <TextBlock Text="Вектор B:" FontWeight="SemiBold"/>
+                            <ItemsControl ItemsSource="{Binding VectorB}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ItemsControl ItemsSource="{Binding Cells}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBox Text="{Binding Value}" Width="65" Margin="0,0,0,5"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Education / Visualization Section -->
+            <Border Grid.Row="4" BorderBrush="#1976d2" BorderThickness="2" CornerRadius="4" Padding="15" IsVisible="{Binding HasResults}">
+                <StackPanel Spacing="15">
+                    
+                    <Grid ColumnDefinitions="*, Auto">
+                        <TextBlock Grid.Column="0" Text="Інтерактивний алгоритм (Навчальний режим)" FontWeight="Bold" FontSize="18" Foreground="#1976d2" VerticalAlignment="Center"/>
+                        
+                        <!-- Navigation & Playback Controls -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
+                            <StackPanel Orientation="Vertical" Margin="0,0,15,0" VerticalAlignment="Center">
+                                <TextBlock Text="Затримка (мс):" FontSize="11" HorizontalAlignment="Center"/>
+                                <Slider Minimum="200" Maximum="3000" Value="{Binding PlaybackDelayMs}" Width="100"/>
+                            </StackPanel>
+                            
+                            <Button Command="{Binding RestartCommand}" Content="⏮ Початок" Width="100" HorizontalContentAlignment="Center"/>
+                            <Button Command="{Binding PreviousStepCommand}" Content="◀ Назад" Width="90" HorizontalContentAlignment="Center"/>
+                            
+                            <Button Command="{Binding TogglePlaybackCommand}" Width="150" HorizontalContentAlignment="Center"
+                                    Background="{Binding IsPlaying, Converter={x:Static ObjectConverters.IsNull}}">
+                                <TextBlock Text="{Binding PlayButtonText}"/>
+                            </Button>
+                            
+                            <Button Command="{Binding StopCommand}" Content="⏹ Стоп" Width="90" HorizontalContentAlignment="Center" Background="#e57373" Foreground="White"/>
+                            
+                            <Button Command="{Binding NextStepCommand}" Content="Вперед ▶" Width="90" HorizontalContentAlignment="Center"/>
+                            <Button Command="{Binding SolveAllCommand}" Content="Кінець ⏭" Width="100" HorizontalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Math Model Display -->
+                    <Border Background="#f0f4c3" BorderBrush="#cddc39" BorderThickness="1" CornerRadius="4" Padding="15">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Математична модель задачі:" FontWeight="Bold" Foreground="#33691e"/>
+                            <TextBlock Text="{Binding MathematicalFormulation}" TextWrapping="Wrap" FontFamily="Consolas, monospace" FontSize="14" Foreground="#1b5e20"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="{Binding StringFormat='Крок {0} з {1}', Path=CurrentStepIndex, FallbackValue='0'}" FontSize="14" FontWeight="SemiBold"/>
+
+                    <!-- Current State Display -->
+                    <ContentControl Content="{Binding CurrentState}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate DataType="models:SimplexTableauState">
+                                <Border BorderBrush="#e0e0e0" BorderThickness="1" CornerRadius="4" Padding="15" Background="#fefefe">
+                                    <StackPanel Spacing="15">
+                                        
+                                        <Border Background="#e3f2fd" CornerRadius="4" Padding="10">
+                                            <TextBlock Text="{Binding HeaderMessage}" FontWeight="SemiBold" FontSize="15" Foreground="#0d47a1" TextWrapping="Wrap"/>
+                                        </Border>
+                                        
+                                        <!-- Header Row -->
+                                        <ItemsControl ItemsSource="{Binding Columns}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="cell" Background="#f5f5f5">
+                                                        <TextBlock Text="{Binding}" FontWeight="Bold" TextAlignment="Center"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        
+                                        <!-- Data Rows -->
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="models:DataRowData">
+                                                    <ItemsControl ItemsSource="{Binding Cells}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="models:DataCell">
+                                                                <Border Classes="cell" 
+                                                                        Classes.pivotRow="{Binding IsPivotRow}"
+                                                                        Classes.pivotCol="{Binding IsPivotCol}"
+                                                                        Classes.pivotElement="{Binding IsPivotElement}">
+                                                                    <TextBlock Text="{Binding Value}" TextAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        
+                                        <!-- Explanation Panel -->
+                                        <Border Background="#f1f8e9" BorderBrush="#aed581" BorderThickness="1" CornerRadius="4" Padding="15" Margin="0,15,0,0">
+                                            <StackPanel Spacing="5">
+                                                <TextBlock Text="Детальне пояснення кроку:" FontWeight="Bold" Foreground="#33691e"/>
+                                                <ScrollViewer MaxHeight="250">
+                                                    <TextBlock Text="{Binding StepExplanation}" TextWrapping="Wrap" FontFamily="Consolas, monospace" FontSize="14" Foreground="#1b5e20" LineHeight="22"/>
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                        </Border>
+                                        
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</Window>
